@@ -24,14 +24,7 @@ tasks:
     desc: Install for development, a symlink ~/.emacs.d/ffime to this repository
     cmds:
       - |
-        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
-        $repo = (Get-Location).Path
-        $emacsDir = Join-Path $env:APPDATA '.emacs.d'
-        New-Item -ItemType Directory -Force -Path $emacsDir | Out-Null
-        $link = Join-Path $emacsDir 'ffime'
-        if (Test-Path $link -PathType Any) { Remove-Item -Force -Recurse $link }
-        New-Item -ItemType SymbolicLink -Path $link -Target $repo | Out-Null
-        "{{else}}sh -c '
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1{{else}}sh -c '
         set -eu
         repo="$PWD"
         emacs_dir="$HOME/.emacs.d"
@@ -43,10 +36,7 @@ tasks:
     desc: Remove the ~/.emacs.d/ffime symlink (learned picks in ffime-data stay)
     cmds:
       - |
-        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
-        $link = Join-Path (Join-Path $env:APPDATA '.emacs.d') 'ffime'
-        if (Test-Path $link -PathType Any) { Remove-Item -Force -Recurse $link }
-        "{{else}}sh -c '
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1{{else}}sh -c '
         set -eu
         link="$HOME/.emacs.d/ffime"
         if [ -L "$link" ]; then rm "$link"; fi
@@ -56,14 +46,7 @@ tasks:
     desc: Verify the ~/.emacs.d/ffime symlink and that the methods load through it
     cmds:
       - |
-        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
-        $repo = (Get-Location).Path
-        $link = Join-Path (Join-Path $env:APPDATA '.emacs.d') 'ffime'
-        if (-not (Test-Path $link -PathType Any)) { throw "Missing: $link" }
-        $target = (Get-Item -Force $link).Target
-        if ($null -eq $target -or $target -ne $repo) { throw "Unexpected target for ${link}: $target" }
-        Write-Host 'doctor ok'
-        "{{else}}sh -c '
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -File scripts/doctor.ps1{{else}}sh -c '
         set -eu
         repo="$PWD"
         link="$HOME/.emacs.d/ffime"
