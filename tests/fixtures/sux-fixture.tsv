@@ -1,0 +1,27 @@
+# Sample Sumerian cuneiform signs (sux-xsux).  Columns separated by TAB:
+#   code (sign reading as typed; one unit per character), phrase (the sign),
+#   transcription, frequency, annotation (sign name), metadata (key=value;...)
+# The signs were looked up by their Unicode names.  The old Quail table
+# (sux-xsux-quail) has 326 readings but only 2 of them still have a sign.
+# Several lines may share a code: they become several candidates.
+a	𒀀		0	A	sign-name=A;unicode=U+12000
+an	𒀭		0	AN	sign-name=AN;unicode=U+1202D
+dijir	𒀭		0	AN	sign-name=AN;unicode=U+1202D
+ki	𒆠		0	KI	sign-name=KI;unicode=U+121A0
+lu	𒇻		0	LU	sign-name=LU;unicode=U+121FB
+e	𒂊		0	E	sign-name=E;unicode=U+1208A
+ka	𒅗		0	KA	sign-name=KA;unicode=U+12157
+mu	𒈬		0	MU	sign-name=MU;unicode=U+1222C
+na	𒈾		0	NA	sign-name=NA;unicode=U+1223E
+du	𒁺		0	DU	sign-name=DU;unicode=U+1207A
+gal	𒃲		0	GAL	sign-name=GAL;unicode=U+120F2
+lugal	𒈗		0	LUGAL	sign-name=LUGAL;unicode=U+12217
+en	𒂗		0	EN	sign-name=EN;unicode=U+12097
+uru	𒌷		0	URU	sign-name=URU;unicode=U+12337
+kur	𒆳		0	KUR	sign-name=KUR;unicode=U+121B3
+e2	𒂍		0	E2	sign-name=E2;unicode=U+1208D
+gi	𒄀		0	GI	sign-name=GI;unicode=U+12100
+sag	𒊕		0	SAG	sign-name=SAG;unicode=U+12295
+ku	𒆪		0	KU	sign-name=KU;unicode=U+121AA
+su	𒋢		0	SU	sign-name=SU;unicode=U+122E2
+sar	𒊬		0	SAR	sign-name=SAR;unicode=U+122AC

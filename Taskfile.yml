@@ -1,0 +1,75 @@
+version: '3'
+
+vars:
+  LOAD: -L . -L engines -L methods -L tests
+
+tasks:
+  test:
+    desc: Run all ERT tests (offline, batch)
+    cmds:
+      - emacs -Q --batch {{.LOAD}} -l tests/run-all.el -f ert-run-tests-batch-and-exit
+
+  compile-check:
+    desc: Byte-compile everything to surface warnings, then remove the .elc files
+    cmds:
+      - emacs -Q --batch {{.LOAD}} -f batch-byte-compile ffime-*.el engines/*.el methods/*.el phraseforge-ime.el
+      - rm -f *.elc engines/*.elc methods/*.elc
+
+  try:
+    desc: Open a clean Emacs (-Q) with the methods loaded, editing a scratch file
+    cmds:
+      - emacs -Q {{.LOAD}} -l phraseforge-ime.el --eval '(find-file "/tmp/ffime-try.txt")'
+
+  install:
+    desc: Install for development, a symlink ~/.emacs.d/ffime to this repository
+    cmds:
+      - |
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
+        $repo = (Get-Location).Path
+        $emacsDir = Join-Path $env:APPDATA '.emacs.d'
+        New-Item -ItemType Directory -Force -Path $emacsDir | Out-Null
+        $link = Join-Path $emacsDir 'ffime'
+        if (Test-Path $link -PathType Any) { Remove-Item -Force -Recurse $link }
+        New-Item -ItemType SymbolicLink -Path $link -Target $repo | Out-Null
+        "{{else}}sh -c '
+        set -eu
+        repo="$PWD"
+        emacs_dir="$HOME/.emacs.d"
+        mkdir -p "$emacs_dir"
+        ln -sfn "$repo" "$emacs_dir/ffime"
+        '{{end}}
+
+  uninstall:
+    desc: Remove the ~/.emacs.d/ffime symlink (learned picks in ffime-data stay)
+    cmds:
+      - |
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
+        $link = Join-Path (Join-Path $env:APPDATA '.emacs.d') 'ffime'
+        if (Test-Path $link -PathType Any) { Remove-Item -Force -Recurse $link }
+        "{{else}}sh -c '
+        set -eu
+        link="$HOME/.emacs.d/ffime"
+        if [ -L "$link" ]; then rm "$link"; fi
+        '{{end}}
+
+  doctor:
+    desc: Verify the ~/.emacs.d/ffime symlink and that the methods load through it
+    cmds:
+      - |
+        {{if eq OS "windows"}}powershell -NoProfile -ExecutionPolicy Bypass -Command "
+        $repo = (Get-Location).Path
+        $link = Join-Path (Join-Path $env:APPDATA '.emacs.d') 'ffime'
+        if (-not (Test-Path $link -PathType Any)) { throw "Missing: $link" }
+        $target = (Get-Item -Force $link).Target
+        if ($null -eq $target -or $target -ne $repo) { throw "Unexpected target for ${link}: $target" }
+        Write-Host 'doctor ok'
+        "{{else}}sh -c '
+        set -eu
+        repo="$PWD"
+        link="$HOME/.emacs.d/ffime"
+        [ -L "$link" ] || { echo "Missing or not symlink: $link" >&2; exit 1; }
+        target=$(readlink "$link")
+        [ "$target" = "$repo" ] || { echo "Unexpected target for $link: $target" >&2; exit 1; }
+        emacs -Q --batch -L "$link" --eval "(progn (require (quote phraseforge-ime)) (unless (assoc \"cmn-hans\" input-method-alist) (error \"cmn-hans not registered\")))"
+        echo doctor ok
+        '{{end}}

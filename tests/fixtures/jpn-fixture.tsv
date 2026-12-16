@@ -1,0 +1,50 @@
+# Sample Japanese dictionary (jpn-jpan).  Columns separated by TAB:
+#   code (hiragana; every character is one unit)
+#   phrase, transcription (Hepburn with macrons), frequency, annotation
+# Add lines freely; switch the input method off and on to reload.
+にほん	日本	Nihon	900	Japan
+にほんご	日本語	nihongo	900	Japanese language
+にほんじん	日本人	nihonjin	700	Japanese person
+とうきょう	東京	Tōkyō	800	Tokyo
+わたし	私	watashi	1000	I
+がくせい	学生	gakusei	700	student
+せんせい	先生	sensei	800	teacher
+がっこう	学校	gakkō	800	school
+べんきょう	勉強	benkyō	700	study
+かんじ	漢字	kanji	800	Chinese character
+かんじ	感じ	kanji	700	feeling
+かんじ	幹事	kanji	200	organizer
+ひと	人	hito	1000	person
+ほん	本	hon	900	book
+みず	水	mizu	800	water
+はし	橋	hashi	600	bridge
+はし	箸	hashi	500	chopsticks
+はし	端	hashi	300	edge
+きしゃ	記者	kisha	500	reporter
+きしゃ	汽車	kisha	300	steam train
+こうこう	高校	kōkō	600	high school
+せいかく	性格	seikaku	600	character, personality
+せいかく	正確	seikaku	500	accurate
+たべる	食べる	taberu	900	to eat	pos=verb-ichidan
+のむ	飲む	nomu	800	to drink	pos=verb-godan-mu
+みる	見る	miru	900	to see	pos=verb-ichidan
+いく	行く	iku	900	to go	pos=verb-godan-iku
+くる	来る	kuru	900	to come	pos=verb-kuru
+は	は	wa	1000	topic particle	pos=particle
+が	が	ga	1000	subject particle	pos=particle
+を	を	o	1000	object particle	pos=particle
+の	の	no	1000	possessive particle	pos=particle
+に	に	ni	1000	direction, time particle	pos=particle
+で	で	de	1000	place, means particle	pos=particle
+と	と	to	1000	and, with particle	pos=particle
+も	も	mo	1000	also particle	pos=particle
+か	か	ka	1000	question particle	pos=particle
+です	です	desu	1000	polite copula	pos=auxiliary
+ます	ます	masu	1000	polite verb ending	pos=auxiliary
+する	する	suru	900	to do	pos=verb-suru
+おおきい	大きい	ōkii	900	big	pos=adj-i
+ちいさい	小さい	chiisai	800	small	pos=adj-i
+あたらしい	新しい	atarashii	800	new	pos=adj-i
+たかい	高い	takai	800	high, expensive	pos=adj-i
+いい	いい	ii	900	good	pos=adj-ii
+よい	良い	yoi	600	good	pos=adj-i

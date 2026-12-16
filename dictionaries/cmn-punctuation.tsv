@@ -1,0 +1,45 @@
+# Chinese punctuation for the cmn-* methods.  Columns separated by TAB:
+#   code (the key typed), phrase (what is inserted), transcription, frequency
+#   (the rank in the original table: 1000 is the first candidate, then 999, ...)
+# A key with one line is inserted at once; a key with several lines shows them as
+# candidates (digits pick, SPC takes the first, any other key takes the first and
+# is typed on), as in the original table.
+# Derived from the Wubi table of the Emacs Lisp files cmn-hans-wubi.el and
+# cmn-hans-wubi-rules.el that were removed from this package.
+# Copyright (C) 2005 Yuwen Dai, (C) 2005 William Xu, (C) 2014 Zhitao Gong
+# Authors: Yuwen Dai <daiyuwen@freeshell.org>, William Xu <william.xwl@gmail.com>,
+#          Zhitao Gong <me@gongzhitaao.org>
+# Licensed under the GNU General Public License, version 3 or (at your option)
+# any later version; see <http://www.gnu.org/licenses/>.
+/	/		1000
+/	、		999
+,	，		1000
+.	。		1000
+.	.		999
+*	*		1000
+*	·		999
+'	‘		1000
+'	’		999
+'	'		998
+"	“		1000
+"	”		999
+:	：		1000
+;	；		1000
+?	？		1000
+!	！		1000
+(	（		1000
+)	）		1000
+<	《		1000
+<	〈		999
+>	》		1000
+>	〉		999
+[	[		1000
+[	【		999
+[	〖		998
+]	]		1000
+]	】		999
+]	〗		998
+\	…		1000
+\	\		999
+-	-		1000
+-	—		999

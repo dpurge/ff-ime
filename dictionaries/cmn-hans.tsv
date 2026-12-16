@@ -1,0 +1,33 @@
+# Sample Mandarin dictionary, Simplified Han (cmn-hans).  Columns separated by TAB:
+#   code (toneless pinyin syllables joined by a space; u-umlaut is v)
+#   phrase, transcription (pinyin with tone marks, neutral tone unmarked,
+#   syllables of one word written together), frequency, annotation
+# Add lines freely; switch the input method off and on to reload.
+# The Traditional Han twin is cmn-hant.tsv; the two files are independent.
+ni	你	nǐ	1000
+ni	泥	ní	100
+ni	尼	ní	50
+hao	好	hǎo	1000
+hao	号	hào	300
+ni hao	你好	nǐ hǎo	1000
+ni hao ma	你好吗	nǐ hǎo ma	600
+wo	我	wǒ	1000
+men	们	men	900
+wo men	我们	wǒmen	900
+ta	他	tā	900
+ta	她	tā	800
+shi	是	shì	1000
+shi	时	shí	600
+jie	界	jiè	300
+shi jie	世界	shìjiè	800
+zhong	中	zhōng	800
+guo	国	guó	700
+zhong guo	中国	zhōngguó	900
+zhong wen	中文	zhōngwén	700
+wen	文	wén	600
+xue xi	学习	xuéxí	700
+xie xie	谢谢	xièxie	800
+ma	吗	ma	700
+ma	妈	mā	600
+lv	绿	lǜ	300	ü is typed y after l
+nv	女	nǚ	400

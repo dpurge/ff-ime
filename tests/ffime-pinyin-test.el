@@ -1,0 +1,185 @@
+;;; ffime-pinyin-test.el --- Shuangpin parser, converter, composer  -*- lexical-binding: t; -*-
+
+(require 'ert)
+(require 'phraseforge-ime)
+
+(defconst ffime-pinyin-test--tests
+  (file-name-directory (or load-file-name buffer-file-name)))
+
+(defconst ffime-pinyin-test--data
+  (expand-file-name "../dictionaries/"
+                    (file-name-directory (or load-file-name buffer-file-name))))
+
+(defvar ffime-pinyin-test--scheme
+  (ffime-shuangpin-microsoft
+   (expand-file-name "pinyin-syllables.txt" ffime-pinyin-test--data)))
+
+(defun ffime-pinyin-test--parse (keys)
+  "Return (SYLLABLE-LISTS . PENDING) of KEYS as plain strings, or nil."
+  (when-let* ((parsed (ffime-shuangpin-parse ffime-pinyin-test--scheme keys)))
+    (cons (mapcar (lambda (slot) (mapcar #'ffime-token-text slot)) (car parsed))
+          (cdr parsed))))
+
+;;; Parser
+
+(ert-deftest ffime-shuangpin-basic-syllables ()
+  (should (equal (ffime-pinyin-test--parse "nihk") '((("ni") ("hao")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "vs") '((("zhong")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "ui") '((("shi")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "go") '((("guo")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "wo") '((("wo")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "xt") '((("xue")) . nil))))
+
+(ert-deftest ffime-shuangpin-zero-initial ()
+  (should (equal (ffime-pinyin-test--parse "oj") '((("an")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "or") '((("er")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "oo") '((("o")) . nil))))
+
+(ert-deftest ffime-shuangpin-umlaut-spelling ()
+  (should (equal (ffime-pinyin-test--parse "ly") '((("lv")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "nt") '((("nve")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "jt") '((("jue")) . nil)))
+  (should (equal (ffime-pinyin-test--parse "jy") '((("ju")) . nil))))
+
+(ert-deftest ffime-shuangpin-pending-initial ()
+  (should (equal (ffime-pinyin-test--parse "n") '(nil . "n")))
+  (should (equal (ffime-pinyin-test--parse "nih") '((("ni")) . "h")))
+  (should (equal (ffime-pinyin-test--parse "u") '(nil . "sh")))
+  (should (equal (ffime-pinyin-test--parse "") '(nil . nil))))
+
+(ert-deftest ffime-shuangpin-impossible-input ()
+  (should-not (ffime-pinyin-test--parse "bb"))    ; "bou" is not a syllable
+  (should-not (ffime-pinyin-test--parse "aa"))    ; `a' is not an initial key
+  (should-not (ffime-pinyin-test--parse "nibb")))
+
+(ert-deftest ffime-shuangpin-ambiguous-key-keeps-every-legal-syllable ()
+  (should (equal (ffime-pinyin-test--parse "lo") '((("luo" "lo")) . nil))))
+
+;;; Converter
+
+(defun ffime-pinyin-test--converter ()
+  (make-ffime-dictionary-converter
+   :dictionary (ffime-dictionary-load-tsv
+                (expand-file-name "fixtures/cmn-fixture.tsv" ffime-pinyin-test--tests)
+                :language 'cmn)))
+
+(defun ffime-pinyin-test--convert (keys)
+  (mapcar #'ffime-candidate-phrase
+          (ffime-convert (ffime-pinyin-test--converter)
+                         (car (ffime-shuangpin-parse ffime-pinyin-test--scheme keys)))))
+
+(ert-deftest ffime-convert-exact-before-completions ()
+  (should (equal (ffime-pinyin-test--convert "ni")
+                 '("你" "泥" "尼" "你好" "你好吗")))
+  (should (equal (ffime-pinyin-test--convert "nihk") '("你好" "你好吗")))
+  (should (equal (ffime-pinyin-test--convert "lo") nil)))
+
+(ert-deftest ffime-convert-uses-alternatives-of-ambiguous-slot ()
+  ;; "lo" is luo or lo; the sample dictionary has neither, so use an extra entry.
+  (let* ((dictionary (make-ffime-dictionary)))
+    (ffime-dictionary-add dictionary (make-ffime-entry :code "luo" :phrase "落" :frequency 1))
+    (ffime-dictionary-add dictionary (make-ffime-entry :code "lo" :phrase "咯" :frequency 2))
+    (should (equal (mapcar #'ffime-candidate-phrase
+                           (ffime-convert
+                            (make-ffime-dictionary-converter :dictionary dictionary)
+                            (car (ffime-shuangpin-parse ffime-pinyin-test--scheme "lo"))))
+                   '("咯" "落")))))
+
+;;; Composer
+
+(defun ffime-pinyin-test--composer ()
+  (make-ffime-conversion-composer
+   :parser (lambda (keys) (ffime-shuangpin-parse ffime-pinyin-test--scheme keys))
+   :converter (ffime-pinyin-test--converter)
+   :key-chars "abcdefghijklmnopqrstuvwxyz;"
+   :page-size 2))
+
+(defun ffime-pinyin-test--type (keys)
+  "Type KEYS; return (COMMITTED . PREEDIT-AND-STATUS)."
+  (let ((c (ffime-pinyin-test--composer)) (out ""))
+    (seq-doseq (k keys)
+      (setq out (concat out (ffime-compose-key c k))))
+    (list out (ffime-compose-preedit c) (ffime-compose-status c))))
+
+(ert-deftest ffime-pinyin-composer-shows-syllables-and-candidates ()
+  (should (equal (ffime-pinyin-test--type "nihk")
+                 '("" "ni hao" "1.你好 2.你好吗")))
+  (should (equal (ffime-pinyin-test--type "nih") '("" "ni h" ""))))
+
+(ert-deftest ffime-pinyin-composer-selects ()
+  (should (equal (car (ffime-pinyin-test--type "nihk ")) "你好"))
+  (should (equal (car (ffime-pinyin-test--type "nihk2")) "你好吗"))
+  (should (equal (car (ffime-pinyin-test--type "ni2")) "泥")))
+
+(ert-deftest ffime-pinyin-composer-pages ()
+  (should (equal (ffime-pinyin-test--type "ni=") '("" "ni" "1.尼 2.你好 (2/3)")))
+  (should (equal (ffime-pinyin-test--type "ni==-") '("" "ni" "1.尼 2.你好 (2/3)")))
+  (should (equal (car (ffime-pinyin-test--type "ni=1")) "尼")))
+
+(ert-deftest ffime-pinyin-composer-backspace ()
+  (let ((c (ffime-pinyin-test--composer)))
+    (seq-doseq (k "nihk") (ffime-compose-key c k))
+    (ffime-compose-backspace c)
+    (should (equal (ffime-compose-preedit c) "ni h"))
+    (ffime-compose-backspace c)
+    (should (equal (ffime-compose-status c) "1.你 2.泥 (1/3)"))
+    (ffime-compose-backspace c)
+    (ffime-compose-backspace c)
+    (should-not (ffime-compose-backspace c))))
+
+(ert-deftest ffime-pinyin-composer-keys-outside-the-method ()
+  (should (equal (car (ffime-pinyin-test--type "1")) "1"))          ; no candidates: literal
+  (should (equal (car (ffime-pinyin-test--type ";")) ";"))          ; not a start key
+  (should (equal (car (ffime-pinyin-test--type "a")) "a"))
+  (should (equal (car (ffime-pinyin-test--type "nihk,")) "你好,"))  ; commits best
+  (should (equal (ffime-pinyin-test--type "bb") '("" "b" "")))      ; "bou": ignored
+  (should (equal (ffime-compose-finish (let ((c (ffime-pinyin-test--composer)))
+                                         (seq-doseq (k "nihk") (ffime-compose-key c k))
+                                         c))
+                 "nihk")))
+
+;;; Through the real key loop, including the candidate line on screen
+
+(defun ffime-pinyin-test--run-method (method first rest)
+  "Run METHOD's key loop; return (EVENTS PREEDITS MESSAGES), newest first."
+  (with-temp-buffer
+    (activate-input-method method)
+    (let ((preedits nil) (messages nil) (orig (symbol-function 'read-key-sequence))
+          (unread-command-events (listify-key-sequence rest)) events)
+      (cl-letf (((symbol-function 'message)
+                 (lambda (format-string &rest args)
+                   (push (and format-string (apply #'format format-string args))
+                         messages)))
+                ((symbol-function 'read-key-sequence)
+                 (lambda (&rest args)
+                   (push (substring-no-properties
+                          (overlay-get ffime--overlay 'after-string))
+                         preedits)
+                   (apply orig args))))
+        (setq events (ffime-input-method first)))
+      (list events preedits messages (buffer-string)))))
+
+(ert-deftest ffime-cmn-hans-end-to-end ()
+  (pcase-let ((`(,events ,preedits ,messages ,text)
+               (ffime-pinyin-test--run-method "cmn-hans" ?n "ihk ")))
+    (should (equal events (list ?你 ?好)))
+    (should (equal (car preedits) "ni hao"))
+    (should (member "1.你好 2.你好吗" messages))
+    (should (null (car messages)))            ; echo area cleared at the end
+    (should (equal text ""))))                ; the preedit is not in the text
+
+(ert-deftest ffime-candidates-stay-out-of-the-text-line ()
+  (pcase-let ((`(,_ ,preedits ,_ ,_)
+               (ffime-pinyin-test--run-method "cmn-hans" ?n "ihk ")))
+    (should-not (cl-some (lambda (p) (string-match-p "1\\." p)) preedits))))
+
+(ert-deftest ffime-cmn-hant-uses-its-own-dictionary ()
+  (should (equal (car (ffime-pinyin-test--run-method "cmn-hant" ?x "xxx "))
+                 (list ?謝 ?謝)))
+  (should (equal (car (ffime-pinyin-test--run-method "cmn-hans" ?x "xxx "))
+                 (list ?谢 ?谢)))
+  (should (equal (car (ffime-pinyin-test--run-method "cmn-hant" ?m "a2"))
+                 (list ?媽))))
+
+(provide 'ffime-pinyin-test)
+;;; ffime-pinyin-test.el ends here
