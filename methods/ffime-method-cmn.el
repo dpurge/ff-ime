@@ -20,7 +20,9 @@
   "Return a Shuangpin composer on the TSV DICTIONARY-FILE (in dictionaries/).
 With TONES, digits 1-5 after a syllable are its tone (5 neutral): the preedit
 shows tone marks, the candidates are filtered by tone, and candidates are
-picked with Shift+1 .. Shift+5 (or SPC) because the digits are taken."
+picked with Shift+1 .. Shift+5 (or SPC) because the digits are taken.
+Without TONES, ten candidates are shown and picked with 0-9: 1-9 pick the
+first nine of the page and 0 picks the tenth."
   (let ((scheme (ffime-shuangpin-microsoft
                  (expand-file-name "pinyin-syllables.txt" ffime-cmn--data-directory)))
         (dictionary (ffime-dictionary-load-tsv-cached
@@ -42,7 +44,9 @@ picked with Shift+1 .. Shift+5 (or SPC) because the digits are taken."
          :parser (lambda (keys) (ffime-shuangpin-parse scheme keys))
          :converter converter
          :punctuation punctuation
-         :key-chars "abcdefghijklmnopqrstuvwxyz;")))))
+         :key-chars "abcdefghijklmnopqrstuvwxyz;"
+         :page-size 10
+         :select-keys "1234567890")))))
 
 (defun ffime-cmn-register (id description dictionary-file &optional tones)
   "Register the Shuangpin method ID that uses DICTIONARY-FILE; see TONES above."

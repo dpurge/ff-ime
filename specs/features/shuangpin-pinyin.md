@@ -80,6 +80,8 @@ Later changes (2026-12-16): Chinese punctuation (spec `chinese-punctuation`; the
 
 Bug found and fixed during the slice: the composer crashed when a selection was made with no candidate list.
 
+Later change (2026-12-16): the user replaced `dictionaries/cmn-hans.tsv` with a full single-character dictionary and found that only five candidates were shown; the keys 6-9 did nothing and 0 committed the first candidate with a literal 0. `cmn-hans` and `cmn-hant` (the non-tone methods) now show ten candidates per page: `page-size` 10 and `select-keys` "1234567890", so 1-9 pick the first nine of the page and 0 picks the tenth (the positional mapping of `select-keys` already makes the last key pick the page-size'th candidate; no engine change was needed). The page indicator now names the paging keys: "(2/17; =/- page)". The tone methods and Wubi are unchanged (the tone digits are taken; Wubi can adopt the same two slots if wanted). New tests: `ffime-mandarin-methods-offer-ten-candidates`, `ffime-conversion-picks-the-ten-with-keys-0-9`.
+
 Unverified:
 
 - `cmn-hant` has NOT been tried by hand.

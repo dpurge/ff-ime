@@ -8,8 +8,10 @@
 ;; Punctuation: keys of the `punctuation' dictionary are inserted at once when
 ;; they have one entry; with several entries they wait for the next key.
 ;; Keys while composing: `select-keys' (digits 1-9 by default) pick a
-;; candidate on the page, SPC picks the
-;; first, `=' and `-' turn the page, DEL edits, RET commits the typed letters (or what `finish-function' returns).
+;; candidate on the page — the key at the last position picks the page-size'th
+;; candidate, so "1234567890" with page-size 10 lets 0 pick the tenth — SPC
+;; picks the first, `=' and `-' turn the page (the page indicator names them),
+;; DEL edits, RET commits the typed letters (or what `finish-function' returns).
 
 (require 'cl-lib)
 (require 'subr-x)
@@ -23,7 +25,8 @@
   converter           ; object for `ffime-convert'
   key-chars           ; characters that belong to the method, as a string
   (page-size 5)
-  (select-keys "123456789") ; keys that pick candidate 1, 2, 3 ... of the page
+  (select-keys "123456789") ; keys that pick candidate 1, 2, 3 ... of the page;
+                            ; a trailing "0" lets 0 pick candidate 10
   (show-labels nil)   ; show each candidate's annotation or code in the list
   (top-up nil)        ; a key that continues no code commits the first candidate
   (punctuation nil)   ; dictionary: punctuation key -> text, candidates if several

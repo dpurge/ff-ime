@@ -112,8 +112,8 @@
   (should (equal (car (ffime-pinyin-test--type "ni2")) "泥")))
 
 (ert-deftest ffime-pinyin-composer-pages ()
-  (should (equal (ffime-pinyin-test--type "ni=") '("" "ni" "1.尼 2.你好 (2/3)")))
-  (should (equal (ffime-pinyin-test--type "ni==-") '("" "ni" "1.尼 2.你好 (2/3)")))
+  (should (equal (ffime-pinyin-test--type "ni=") '("" "ni" "1.尼 2.你好 (2/3; =/- page)")))
+  (should (equal (ffime-pinyin-test--type "ni==-") '("" "ni" "1.尼 2.你好 (2/3; =/- page)")))
   (should (equal (car (ffime-pinyin-test--type "ni=1")) "尼")))
 
 (ert-deftest ffime-pinyin-composer-backspace ()
@@ -122,7 +122,7 @@
     (ffime-compose-backspace c)
     (should (equal (ffime-compose-preedit c) "ni h"))
     (ffime-compose-backspace c)
-    (should (equal (ffime-compose-status c) "1.你 2.泥 (1/3)"))
+    (should (equal (ffime-compose-status c) "1.你 2.泥 (1/3; =/- page)"))
     (ffime-compose-backspace c)
     (ffime-compose-backspace c)
     (should-not (ffime-compose-backspace c))))
@@ -137,6 +137,43 @@
                                          (seq-doseq (k "nihk") (ffime-compose-key c k))
                                          c))
                  "nihk")))
+
+;;; Ten candidates per page, picked with 0-9 (the Mandarin methods)
+
+(ert-deftest ffime-mandarin-methods-offer-ten-candidates ()
+  (dolist (id '("cmn-hans" "cmn-hant"))
+    (let ((composer (funcall (ffime-method-make-composer (gethash id ffime-methods)))))
+      (should (= 10 (ffime-conversion-composer-page-size composer)))
+      (should (equal "1234567890" (ffime-conversion-composer-select-keys composer))))))
+
+(ert-deftest ffime-conversion-picks-the-ten-with-keys-0-9 ()
+  (let* ((dictionary (make-ffime-dictionary)))
+    (dotimes (n 12)
+      (ffime-dictionary-add
+       dictionary
+       (make-ffime-entry :code "ni" :phrase (format "c%d" (1+ n))
+                         :frequency (- 100 n))))
+    (let ((c (make-ffime-conversion-composer
+              :parser (lambda (keys) (ffime-shuangpin-parse ffime-pinyin-test--scheme keys))
+              :converter (make-ffime-dictionary-converter :dictionary dictionary)
+              :key-chars "abcdefghijklmnopqrstuvwxyz;"
+              :page-size 10
+              :select-keys "1234567890"))
+          (out ""))
+      (seq-doseq (k "ni") (setq out (concat out (ffime-compose-key c k))))
+      ;; The whole page shows, with the paging keys named.
+      (should (equal (ffime-compose-status c)
+                     "1.c1 2.c2 3.c3 4.c4 5.c5 6.c6 7.c7 8.c8 9.c9 10.c10 (1/2; =/- page)"))
+      ;; 0 picks the tenth candidate of the page.
+      (should (equal (ffime-compose-key c ?0) "c10"))
+      ;; 1-9 pick the candidates they number.
+      (seq-doseq (k "ni") (ffime-compose-key c k))
+      (should (equal (ffime-compose-key c ?3) "c3"))
+      ;; = turns the page, then a digit picks on that page.
+      (seq-doseq (k "ni") (ffime-compose-key c k))
+      (should-not (ffime-compose-key c ?=))
+      (should (equal (ffime-compose-status c) "1.c11 2.c12 (2/2; =/- page)"))
+      (should (equal (ffime-compose-key c ?2) "c12")))))
 
 ;;; Through the real key loop, including the candidate line on screen
 

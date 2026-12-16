@@ -67,7 +67,8 @@
 
 (defun ffime-candidate-list-format (list &optional with-labels)
   "Return LIST's current page as \"1.phrase 2.phrase (page/pages)\".
-With WITH-LABELS each phrase is followed by its annotation or code."
+With WITH-LABELS each phrase is followed by its annotation or code.
+When there are several pages, the indicator names the paging keys."
   (let ((pages (ffime-candidate-list-page-count list)))
     (concat
      (string-join
@@ -78,7 +79,7 @@ With WITH-LABELS each phrase is followed by its annotation or code."
                                  (if label (concat " " label) ""))))
       " ")
      (when (> pages 1)
-       (format " (%d/%d)" (1+ (ffime-candidate-list-page list)) pages)))))
+       (format " (%d/%d; =/- page)" (1+ (ffime-candidate-list-page list)) pages)))))
 
 (provide 'ffime-candidates)
 ;;; ffime-candidates.el ends here

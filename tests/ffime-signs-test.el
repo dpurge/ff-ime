@@ -85,7 +85,8 @@
 ;;; Output is a string: a phrase may be several signs, metadata survives
 
 (ert-deftest ffime-signs-multi-sign-phrase-and-metadata ()
-  (let* ((file (make-temp-file "ffime" nil ".tsv"
+  (let* ((coding-system-for-write 'utf-8)
+         (file (make-temp-file "ffime" nil ".tsv"
                                (concat "dingirgal\t" (string #x1202D #x122D6)
                                        "\t\t0\tgreat god\tsign-name=AN.GAL\n")))
          (composer (ffime-signs-make-composer file 'sux)))
