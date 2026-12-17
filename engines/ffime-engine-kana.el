@@ -14,6 +14,7 @@
 ;; n before a consonant, nn, n' (ん), "-" (ー), small kana via x or l (xtu, xya).
 
 (require 'cl-lib)
+(require 'japan-util)
 (require 'subr-x)
 (require 'ffime-converter)
 (require 'ffime-engine-conversion)
@@ -122,6 +123,14 @@ PENDING is the tail of KEYS that may still become a kana, or nil."
                             (if (<= #x3041 char #x3096) (+ char #x60) char))
                           string)))
 
+(defun ffime-kana-script-text (composer script)
+  "Return the kana typed in COMPOSER as plain SCRIPT, see `ffime-compose-script'."
+  (let ((hiragana (ffime-kana-committed-text composer)))
+    (pcase script
+      ('hiragana hiragana)
+      ('katakana (ffime-kana-katakana hiragana))
+      ('halfwidth (japanese-hankaku (ffime-kana-katakana hiragana))))))
+
 (defun ffime-kana-committed-text (composer)
   "Return what RET commits: the kana typed so far plus any pending romaji."
   (concat (mapconcat (lambda (slot) (ffime-token-text (car slot)))
@@ -134,32 +143,68 @@ PENDING is the tail of KEYS that may still become a kana, or nil."
   dictionary
   (limit 200))   ; cap on completion entries collected
 
-(defun ffime-kana--segmentation-candidates (dictionary units)
-  "Return a list of one candidate: UNITS cut into the best chain of words, or nil."
-  (when-let* ((words (ffime-segment dictionary units)))
-    (list (make-ffime-candidate
-           :phrase (mapconcat #'ffime-entry-phrase words "")
-           :transcription (string-join
-                           (delq nil (mapcar #'ffime-entry-transcription words)) " ")
-           :score 0
-           :annotation (string-join (mapcar #'ffime-entry-phrase words) "|")
-           :source 'segmentation))))
+(defconst ffime-kana--chain-count 3
+  "How many different ways of cutting a sentence into words are offered.")
+
+(defconst ffime-kana--variant-limit 6
+  "How many candidates that change one word of the best chain are offered.")
+
+(defun ffime-kana--chain-candidate (words)
+  "Return the candidate for the chain WORDS (entries, in reading order)."
+  (make-ffime-candidate
+   :phrase (mapconcat #'ffime-entry-phrase words "")
+   :transcription (string-join
+                   (delq nil (mapcar #'ffime-entry-transcription words)) " ")
+   :score 0
+   :annotation (string-join (mapcar #'ffime-entry-phrase words) "|")
+   :source 'segmentation))
+
+(defun ffime-kana--chain-variants (dictionary words)
+  "Return chains like WORDS with one word replaced by a homophone of DICTIONARY."
+  (let ((variants nil))
+    (cl-loop for index from 0
+             for word in words
+             unless (ffime-segment--unknown-p word)
+             do (dolist (other (ffime-dictionary-exact
+                                dictionary (mapcar #'string (ffime-entry-code word))))
+                  (unless (or (equal (ffime-entry-phrase other) (ffime-entry-phrase word))
+                              (cl-find (ffime-entry-phrase other) variants
+                                       :key (lambda (v) (nth index v))
+                                       :test (lambda (phrase entry)
+                                               (equal phrase (ffime-entry-phrase entry)))))
+                    (push (append (seq-take words index) (list other) (nthcdr (1+ index) words))
+                          variants))))
+    (seq-take (nreverse variants) ffime-kana--variant-limit)))
+
+(defun ffime-kana--segmentation (dictionary units)
+  "Return (BEST . OTHERS): candidates that cut UNITS into words of DICTIONARY.
+BEST is a list of one candidate, the best chain, or nil.  OTHERS are other ways
+to cut, then the best chain with one word changed.  When no chain covers every
+unit the best partial chain is used, with the unknown units left as they are."
+  (when-let* ((chains (or (ffime-segment-n-best dictionary units ffime-kana--chain-count)
+                          (ffime-segment-n-best dictionary units 1 t))))
+    (cons (list (ffime-kana--chain-candidate (car chains)))
+          (mapcar #'ffime-kana--chain-candidate
+                  (append (cdr chains)
+                          (ffime-kana--chain-variants dictionary (car chains)))))))
 
 (cl-defmethod ffime-convert ((converter ffime-kana-converter) input)
   (let* ((dictionary (ffime-kana-converter-dictionary converter))
          (units (mapcar (lambda (slot) (ffime-token-text (car slot))) input))
          (reading (apply #'concat units))
          (exact (ffime-dictionary-exact dictionary units))
+         (segmentation (ffime-kana--segmentation dictionary units))
          (completions (cl-remove-if
                        (lambda (entry) (memq entry exact))
                        (ffime-dictionary-prefix dictionary units
                                                 (ffime-kana-converter-limit converter)))))
     (ffime-candidates-dedupe
      (append (ffime-candidates-from-entries exact)
-             (ffime-kana--segmentation-candidates dictionary units)
+             (car segmentation)
              (list (make-ffime-candidate :phrase reading :score 0 :source 'hiragana)
                    (make-ffime-candidate :phrase (ffime-kana-katakana reading)
                                          :score 0 :source 'katakana))
+             (cdr segmentation)
              (ffime-candidates-from-entries completions)))))
 
 (provide 'ffime-engine-kana)

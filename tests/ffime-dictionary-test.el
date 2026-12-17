@@ -103,11 +103,11 @@
                         (number-sequence 1 7)))
          (list (make-ffime-candidate-list :items items :page-size 3)))
     (should (= 3 (ffime-candidate-list-page-count list)))
-    (should (equal (ffime-candidate-list-format list) "1.c1 2.c2 3.c3 (1/3; =/- page)"))
+    (should (equal (ffime-candidate-list-format list) "1.c1 2.c2 3.c3 (1/3; Tab/S-Tab)"))
     (ffime-candidate-list-next-page list)
     (ffime-candidate-list-next-page list)
     (should-not (ffime-candidate-list-next-page list))
-    (should (equal (ffime-candidate-list-format list) "1.c7 (3/3; =/- page)"))
+    (should (equal (ffime-candidate-list-format list) "1.c7 (3/3; Tab/S-Tab)"))
     (should (equal (ffime-candidate-phrase (ffime-candidate-list-nth-on-page list 1)) "c7"))
     (should-not (ffime-candidate-list-nth-on-page list 2))))
 

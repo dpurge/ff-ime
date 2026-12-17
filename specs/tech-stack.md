@@ -1,7 +1,7 @@
 ---
-version: 1
+version: 2
 status: approved
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Languages & runtimes
@@ -23,8 +23,7 @@ updated: 2026-12-16
 - Warning check: `task compile-check` byte-compiles everything and removes the
   `.elc` files.
 - Manual try-out: `task try` starts `emacs -Q` with the methods loaded.
-- The project is not a git repository at the time of writing; the user
-  commits manually.
+- The project is a git repository; the user commits manually.
 - Layout: core modules at the repository root (`ffime-*.el`), one composer or
   parser per file in `engines/`, one declarative method per file in
   `methods/`, sample data in `dictionaries/` (UTF-8 TSV), tests in `tests/`. `quail/` holds
@@ -32,13 +31,23 @@ updated: 2026-12-16
   `<lang>-<script>` ids; `ffime-quail.el` registers them for `set-input-method`.
   `dictionaries/cmn-hans-wubi.tsv` and `cmn-punctuation.tsv` were converted from a
   GPL-licensed Wubi table; their headers keep the authors' notices.
+- `dictionaries/jpn-jpan-jmdict.tsv` is generated from the EDRDG JMdict
+  (common words only) by `scripts/jmdict-to-tsv.el`, run with
+  `task dictionary-jmdict -- PATH/JMdict_e` on the unpacked XML. JMdict is
+  licensed CC BY-SA 4.0: the generated file keeps its attribution header and
+  must stay under the same licence. The hand-edited `jpn-jpan.tsv` is the
+  main file; the generated file is loaded after it as a fallback
+  (`:fallback-files`), and a row with the same code and phrase in the main
+  file wins.
 
 ## Key conventions
 
 - One concern per module. A composer is pure (keys in, strings out) and is
   testable without a buffer; only the key loop and display modules touch the
   Emacs UI.
-- A composer implements the five generics in `ffime-composer.el`.
+- A composer implements the generics in `ffime-composer.el`: key, backspace,
+  finish, reset and preedit are required; status, page, script and
+  attach-learning have defaults and are optional.
 - The preedit is shown with an overlay; the buffer is not modified while
   composing.
 - Dictionary data is human-readable TSV that the user extends by hand.

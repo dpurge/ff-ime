@@ -10,8 +10,7 @@
 ;; Keys while composing: `select-keys' (digits 1-9 by default) pick a
 ;; candidate on the page — the key at the last position picks the page-size'th
 ;; candidate, so "1234567890" with page-size 10 lets 0 pick the tenth — SPC
-;; picks the first, `=' and `-' turn the page (the page indicator names them),
-;; DEL edits, RET commits the typed letters (or what `finish-function' returns).
+;; picks the first, DEL edits, RET commits the typed letters (or what `finish-function' returns).
 
 (require 'cl-lib)
 (require 'subr-x)
@@ -34,6 +33,7 @@
   (separator " ")     ; between units in the preedit; "" for kana
   (render-token #'ffime-token-text) ; token -> text shown in the preedit
   (finish-function nil) ; composer -> text committed by RET; nil: the typed keys
+  (script-function nil) ; (composer script) -> the typed text in SCRIPT, or nil
   (learning nil)      ; `ffime-learning' table: picked candidates move to the front
   (keys "")           ; everything typed so far
   (slots nil)         ; derived from KEYS by the parser
@@ -107,14 +107,11 @@ candidates waits for the next key to pick one."
 
 (defun ffime-conversion--punctuation-step (composer key)
   "Handle KEY while a punctuation key waits for its candidate to be picked."
-  (let ((candidates (ffime-conversion-composer-candidates composer))
-        (select-keys (ffime-conversion-composer-select-keys composer)))
+  (let ((select-keys (ffime-conversion-composer-select-keys composer)))
     (cond
      ((seq-position select-keys key)
       (ffime-conversion--select composer (1+ (seq-position select-keys key))))
      ((eq key ?\s) (ffime-conversion--select composer 1))
-     ((eq key ?=) (ffime-candidate-list-next-page candidates) nil)
-     ((eq key ?-) (ffime-candidate-list-previous-page candidates) nil)
      (t (concat (ffime-conversion--select composer 1)
                 (ffime-compose-key composer key))))))
 
@@ -129,10 +126,6 @@ candidates waits for the next key to pick one."
        c (1+ (seq-position (ffime-conversion-composer-select-keys c) key))))
      ((and candidates (eq key ?\s))
       (ffime-conversion--select c 1))
-     ((and candidates (eq key ?=))
-      (ffime-candidate-list-next-page candidates) nil)
-     ((and candidates (eq key ?-))
-      (ffime-candidate-list-previous-page candidates) nil)
      ((seq-contains-p (ffime-conversion-composer-key-chars c) key)
       (let ((new-keys (concat keys (string key))))
         (cond
@@ -159,6 +152,21 @@ candidates waits for the next key to pick one."
          (t nil))))
      ;; Anything else (punctuation, digits with no candidates ...).
      (t (ffime-conversion--other-key c key)))))
+
+(cl-defmethod ffime-compose-page ((c ffime-conversion-composer) direction)
+  (when-let* ((candidates (ffime-conversion-composer-candidates c))
+              ((> (ffime-candidate-list-page-count candidates) 1)))
+    (if (eq direction 'next)
+        (ffime-candidate-list-next-page candidates)
+      (ffime-candidate-list-previous-page candidates))
+    t))
+
+(cl-defmethod ffime-compose-script ((c ffime-conversion-composer) script)
+  (when-let* ((function (ffime-conversion-composer-script-function c))
+              ((not (ffime-conversion-composer-punctuation-key c)))
+              (text (funcall function c script)))
+    (ffime-compose-reset c)
+    text))
 
 (cl-defmethod ffime-compose-backspace ((c ffime-conversion-composer))
   (let ((keys (ffime-conversion-composer-keys c)))

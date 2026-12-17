@@ -112,9 +112,26 @@
   (should (equal (car (ffime-pinyin-test--type "ni2")) "泥")))
 
 (ert-deftest ffime-pinyin-composer-pages ()
-  (should (equal (ffime-pinyin-test--type "ni=") '("" "ni" "1.尼 2.你好 (2/3; =/- page)")))
-  (should (equal (ffime-pinyin-test--type "ni==-") '("" "ni" "1.尼 2.你好 (2/3; =/- page)")))
-  (should (equal (car (ffime-pinyin-test--type "ni=1")) "尼")))
+  (let ((c (ffime-pinyin-test--composer)))
+    (seq-doseq (k "ni") (ffime-compose-key c k))
+    (should (ffime-compose-page c 'next))
+    (should (equal (ffime-compose-status c) "1.尼 2.你好 (2/3; Tab/S-Tab)"))
+    (ffime-compose-page c 'next)
+    (ffime-compose-page c 'next)                     ; the last page stays
+    (ffime-compose-page c 'previous)
+    (should (equal (ffime-compose-status c) "1.尼 2.你好 (2/3; Tab/S-Tab)"))
+    (should (equal (ffime-compose-key c ?1) "尼"))))
+
+(ert-deftest ffime-pinyin-composer-page-keys-do-nothing-without-a-second-page ()
+  (let ((c (ffime-pinyin-test--composer)))
+    (should-not (ffime-compose-page c 'next))        ; no candidates
+    (seq-doseq (k "hk") (ffime-compose-key c k))     ; hao: 好 号, one page
+    (should-not (ffime-compose-page c 'next))
+    (should-not (ffime-compose-page c 'previous))))
+
+(ert-deftest ffime-pinyin-composer-equals-and-minus-are-plain-characters ()
+  (should (equal (car (ffime-pinyin-test--type "ni=")) "你="))
+  (should (equal (car (ffime-pinyin-test--type "ni-")) "你-")))
 
 (ert-deftest ffime-pinyin-composer-backspace ()
   (let ((c (ffime-pinyin-test--composer)))
@@ -122,7 +139,7 @@
     (ffime-compose-backspace c)
     (should (equal (ffime-compose-preedit c) "ni h"))
     (ffime-compose-backspace c)
-    (should (equal (ffime-compose-status c) "1.你 2.泥 (1/3; =/- page)"))
+    (should (equal (ffime-compose-status c) "1.你 2.泥 (1/3; Tab/S-Tab)"))
     (ffime-compose-backspace c)
     (ffime-compose-backspace c)
     (should-not (ffime-compose-backspace c))))
@@ -163,19 +180,25 @@
       (seq-doseq (k "ni") (setq out (concat out (ffime-compose-key c k))))
       ;; The whole page shows, with the paging keys named.
       (should (equal (ffime-compose-status c)
-                     "1.c1 2.c2 3.c3 4.c4 5.c5 6.c6 7.c7 8.c8 9.c9 10.c10 (1/2; =/- page)"))
+                     "1.c1 2.c2 3.c3 4.c4 5.c5 6.c6 7.c7 8.c8 9.c9 10.c10 (1/2; Tab/S-Tab)"))
       ;; 0 picks the tenth candidate of the page.
       (should (equal (ffime-compose-key c ?0) "c10"))
       ;; 1-9 pick the candidates they number.
       (seq-doseq (k "ni") (ffime-compose-key c k))
       (should (equal (ffime-compose-key c ?3) "c3"))
-      ;; = turns the page, then a digit picks on that page.
+      ;; Page Down turns the page, then a digit picks on that page.
       (seq-doseq (k "ni") (ffime-compose-key c k))
-      (should-not (ffime-compose-key c ?=))
-      (should (equal (ffime-compose-status c) "1.c11 2.c12 (2/2; =/- page)"))
+      (should (ffime-compose-page c 'next))
+      (should (equal (ffime-compose-status c) "1.c11 2.c12 (2/2; Tab/S-Tab)"))
       (should (equal (ffime-compose-key c ?2) "c12")))))
 
 ;;; Through the real key loop, including the candidate line on screen
+
+;; A method on the small fixture dictionary, so that these tests do not depend
+;; on the content of the production dictionaries.
+(ffime-cmn-register "cmn-fixture" "Test method on the fixture dictionary."
+                    (expand-file-name "fixtures/cmn-fixture.tsv"
+                                      ffime-pinyin-test--tests))
 
 (defun ffime-pinyin-test--run-method (method first rest)
   "Run METHOD's key loop; return (EVENTS PREEDITS MESSAGES), newest first."
@@ -196,18 +219,78 @@
         (setq events (ffime-input-method first)))
       (list events preedits messages (buffer-string)))))
 
-(ert-deftest ffime-cmn-hans-end-to-end ()
+(ert-deftest ffime-cmn-method-end-to-end ()
   (pcase-let ((`(,events ,preedits ,messages ,text)
-               (ffime-pinyin-test--run-method "cmn-hans" ?n "ihk ")))
+               (ffime-pinyin-test--run-method "cmn-fixture" ?n "ihk ")))
     (should (equal events (list ?你 ?好)))
     (should (equal (car preedits) "ni hao"))
     (should (member "1.你好 2.你好吗" messages))
     (should (null (car messages)))            ; echo area cleared at the end
     (should (equal text ""))))                ; the preedit is not in the text
 
+;; A method with two candidates per page, to drive paging through the key loop.
+(ffime-register-method
+ (make-ffime-method
+  :name "cmn-fixture-paged" :title "cmn-fixture-paged<"
+  :description "Test method: two candidates per page."
+  :make-composer #'ffime-pinyin-test--composer
+  :keymap ffime-minimal-mode-map))
+
+(defun ffime-pinyin-test--run-paged (first rest)
+  "Run the paged test method; return (EVENTS MESSAGES LEFTOVER-KEYS)."
+  (let ((ffime-learning-disabled-methods '("cmn-fixture-paged")))
+    (with-temp-buffer
+      (activate-input-method "cmn-fixture-paged")
+      (let ((messages nil) (unread-command-events (listify-key-sequence rest)) events)
+        (cl-letf (((symbol-function 'message)
+                   (lambda (format-string &rest args)
+                     (push (and format-string (apply #'format format-string args))
+                           messages))))
+          (setq events (ffime-input-method first)))
+        (list events messages unread-command-events)))))
+
+(ert-deftest ffime-page-keys-turn-the-page-in-the-key-loop ()
+  (dolist (key (list [next] [?\t]))
+    (pcase-let ((`(,events ,messages ,_)
+                 (ffime-pinyin-test--run-paged ?n (vconcat "i" key "1"))))
+      (should (member "1.尼 2.你好 (2/3; Tab/S-Tab)" messages))
+      (should (equal events (list ?尼))))))
+
+(ert-deftest ffime-page-key-with-one-page-is-passed-on ()
+  (pcase-let ((`(,events ,_ ,leftover) (ffime-pinyin-test--run-paged ?h "k\t")))
+    (should (equal events (list ?h ?k)))             ; the typed keys, as for any key
+    (should (equal leftover (list ?\t)))))           ; Tab goes back to Emacs
+
+;;; Plain kana: F6 hiragana, F7 katakana, F8 half-width katakana
+
+(defun ffime-pinyin-test--run-keys (method first rest)
+  "Run METHOD's key loop; return (EVENTS LEFTOVER-KEYS)."
+  (let ((ffime-learning-disabled-methods (list method)))
+    (with-temp-buffer
+      (activate-input-method method)
+      (let ((unread-command-events (listify-key-sequence rest)) events)
+        (setq events (ffime-input-method first))
+        (list events unread-command-events)))))
+
+(ert-deftest ffime-function-keys-commit-plain-kana ()
+  (pcase-dolist (`(,key ,text) '(([f6] "にほんご") ([f7] "ニホンゴ") ([f8] "ﾆﾎﾝｺﾞ")))
+    (should (equal (car (ffime-pinyin-test--run-keys
+                         "jpn-jpan" ?n (vconcat "ihongo" key)))
+                   (string-to-list text)))))
+
+(ert-deftest ffime-plain-katakana-keeps-the-long-vowel-mark-and-small-kana ()
+  (should (equal (car (ffime-pinyin-test--run-keys "jpn-jpan" ?k (vconcat "a-xtu" [f7])))
+                 (string-to-list "カーッ"))))
+
+(ert-deftest ffime-function-key-without-kana-is-passed-on ()
+  (pcase-let ((`(,events ,leftover)
+               (ffime-pinyin-test--run-keys "cmn-fixture-paged" ?n (vconcat "i" [f7]))))
+    (should (equal events (list ?n ?i)))
+    (should (equal leftover (list 'f7)))))
+
 (ert-deftest ffime-candidates-stay-out-of-the-text-line ()
   (pcase-let ((`(,_ ,preedits ,_ ,_)
-               (ffime-pinyin-test--run-method "cmn-hans" ?n "ihk ")))
+               (ffime-pinyin-test--run-method "cmn-fixture" ?n "ihk ")))
     (should-not (cl-some (lambda (p) (string-match-p "1\\." p)) preedits))))
 
 (ert-deftest ffime-cmn-hant-uses-its-own-dictionary ()

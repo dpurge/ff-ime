@@ -1,7 +1,7 @@
 ---
-version: 5
+version: 6
 status: approved
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 ## Now
@@ -11,7 +11,7 @@ updated: 2026-12-16
 
 ## Later
 
-- `japanese-morphology` — remaining: transcription for generated forms, causative-passive, polite volitional (ましょう), adjective conditionals, the negative past (なかった) (slices 5+); na-adjectives are plain words and get no forms; done: segmentation, 11 verb forms (polite, negative, past, te, potential, passive, causative, volitional, conditional, tara, imperative) and i-adjective forms including いい, see specs/features/japanese-segmentation.md, specs/features/japanese-conjugation.md
+- `japanese-morphology` — remaining: none of the listed forms; na-adjectives are plain words followed by な/で/だ words, now with the grammar words だ な でした でしょう in the dictionary; done: segmentation, 11 verb forms (polite, negative, past, te, potential, passive, causative, volitional, conditional, tara, imperative) and i-adjective forms including いい, see specs/features/japanese-segmentation.md, specs/features/japanese-conjugation.md, specs/features/japanese-forms-complete.md
 - `learning-maintenance` — prune or decay learned picks and add a command to clear them
 
 ## Out of scope

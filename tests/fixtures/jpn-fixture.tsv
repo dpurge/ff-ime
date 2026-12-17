@@ -48,3 +48,8 @@
 たかい	高い	takai	800	high, expensive	pos=adj-i
 いい	いい	ii	900	good	pos=adj-ii
 よい	良い	yoi	600	good	pos=adj-i
+しずか	静か	shizuka	700	quiet	pos=adj-na
+だ	だ	da	1000	plain copula	pos=auxiliary
+な	な	na	1000	na-adjective attributive particle	pos=particle
+でした	でした	deshita	1000	polite copula, past	pos=auxiliary
+いる	いる	iru	900	to be (animate)	pos=verb-ichidan

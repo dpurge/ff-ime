@@ -10,8 +10,23 @@
 (require 'ffime-composer)
 (require 'ffime-display)
 
+(defun ffime--bind-paging (map)
+  "Bind the candidate paging keys in MAP: Tab and PageDown, S-Tab and PageUp.
+They are not characters one types as text; `=' and `-' are left alone."
+  (dolist (key '("TAB" "<next>")) (define-key map (kbd key) #'ffime-next-page))
+  (dolist (key '("<backtab>" "<prior>")) (define-key map (kbd key) #'ffime-previous-page)))
+
+(defun ffime--bind-scripts (map)
+  "Bind F6, F7 and F8 in MAP: commit the typed text as plain hiragana, katakana
+or half-width katakana (composers that have no kana ignore them)."
+  (define-key map (kbd "<f6>") #'ffime-commit-hiragana)
+  (define-key map (kbd "<f7>") #'ffime-commit-katakana)
+  (define-key map (kbd "<f8>") #'ffime-commit-halfwidth-katakana))
+
 (defvar ffime-mode-map
   (let ((map (make-sparse-keymap)))
+    (ffime--bind-paging map)
+    (ffime--bind-scripts map)
     (define-key map (kbd "RET") #'ffime-commit)
     (define-key map (kbd "SPC") #'ffime-commit)
     (define-key map (kbd "DEL") #'ffime-backspace)
@@ -22,6 +37,8 @@ Printable characters that are not bound here go to the composer.")
 
 (defvar ffime-minimal-mode-map
   (let ((map (make-sparse-keymap)))
+    (ffime--bind-paging map)
+    (ffime--bind-scripts map)
     (define-key map (kbd "DEL") #'ffime-backspace)
     (define-key map (kbd "C-g") #'ffime-cancel)
     map)
@@ -65,6 +82,43 @@ Those keys end the composition and are inserted normally.")
   (interactive)
   (ffime-compose-reset (ffime--composer))
   (setf (ffime-session-done ffime--session) t))
+
+(defun ffime--page (direction)
+  "Turn the candidate page; with no second page pass the key on to Emacs."
+  (unless (ffime-compose-page (ffime--composer) direction)
+    (ffime--pass-through (vector last-command-event))))
+
+(defun ffime-next-page ()
+  "Show the next page of candidates."
+  (interactive)
+  (ffime--page 'next))
+
+(defun ffime-previous-page ()
+  "Show the previous page of candidates."
+  (interactive)
+  (ffime--page 'previous))
+
+(defun ffime--commit-script (script)
+  "Commit the typed text as plain SCRIPT; with no such notion pass the key on."
+  (if-let* ((text (ffime-compose-script (ffime--composer) script)))
+      (progn (ffime--emit text)
+             (setf (ffime-session-done ffime--session) t))
+    (ffime--pass-through (vector last-command-event))))
+
+(defun ffime-commit-hiragana ()
+  "Commit the typed text as plain hiragana."
+  (interactive)
+  (ffime--commit-script 'hiragana))
+
+(defun ffime-commit-katakana ()
+  "Commit the typed text as plain katakana."
+  (interactive)
+  (ffime--commit-script 'katakana))
+
+(defun ffime-commit-halfwidth-katakana ()
+  "Commit the typed text as half-width katakana."
+  (interactive)
+  (ffime--commit-script 'halfwidth))
 
 (defun ffime--pass-through (keys)
   "Commit the preedit, give KEYS back to Emacs and end the composition."

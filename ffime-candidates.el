@@ -79,7 +79,7 @@ When there are several pages, the indicator names the paging keys."
                                  (if label (concat " " label) ""))))
       " ")
      (when (> pages 1)
-       (format " (%d/%d; =/- page)" (1+ (ffime-candidate-list-page list)) pages)))))
+       (format " (%d/%d; Tab/S-Tab)" (1+ (ffime-candidate-list-page list)) pages)))))
 
 (provide 'ffime-candidates)
 ;;; ffime-candidates.el ends here

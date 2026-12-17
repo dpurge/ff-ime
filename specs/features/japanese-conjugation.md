@@ -50,9 +50,9 @@ Design choices of the assistant, not user decisions: both conditionals are gener
 
 ## Out of Scope
 
-- Causative-passive (食べさせられる), the polite volitional (食べましょう), conditional forms of adjectives and the past of the negative (たかくなかった, 食べなかった: なかった is not a word and no chain is found).
+- Causative-passive (食べさせられる), the polite volitional (食べましょう), conditional forms of adjectives and the past of the negative (たかくなかった, 食べなかった: なかった is not a word and no chain is found). All four are built in `specs/features/japanese-forms-complete.md`.
 - Forms for na-adjectives: they are plain words, a noun-like word followed by な/で/だ words.
-- Transcription for the generated forms.
+- Transcription for the generated forms (built in `specs/features/japanese-forms-complete.md`).
 - Guessing the verb class: an ichidan verb ending in る and a godan-ru verb are told apart only by the explicit mark.
 - Sentence editing, several chains, partial cover (as in slice 1).
 

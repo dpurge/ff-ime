@@ -15,6 +15,11 @@ tasks:
       - emacs -Q --batch {{.LOAD}} -f batch-byte-compile ffime-*.el engines/*.el methods/*.el phraseforge-ime.el
       - rm -f *.elc engines/*.elc methods/*.elc
 
+  dictionary-jmdict:
+    desc: "Convert an unpacked JMdict_e XML file to dictionaries/jpn-jpan-jmdict.tsv (task dictionary-jmdict -- PATH/JMdict_e)"
+    cmds:
+      - emacs -Q --batch {{.LOAD}} -l scripts/jmdict-to-tsv.el -f ffime-jmdict-main {{.CLI_ARGS}} dictionaries/jpn-jpan-jmdict.tsv
+
   try:
     desc: Open a clean Emacs (-Q) with the methods loaded, editing a scratch file
     cmds:

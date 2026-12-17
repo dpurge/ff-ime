@@ -28,6 +28,19 @@ Return non-nil if something was undone, nil if COMPOSER was empty.")
 The default is no extra text."
   "")
 
+(cl-defgeneric ffime-compose-page (_composer _direction)
+  "Turn the candidate page of COMPOSER; DIRECTION is `next' or `previous'.
+Return non-nil when the key was used.  The default, and a composer with
+fewer than two pages, return nil: the key then goes on to Emacs."
+  nil)
+
+(cl-defgeneric ffime-compose-script (_composer _script)
+  "Commit what COMPOSER holds as plain text in SCRIPT and reset it.
+SCRIPT is `hiragana', `katakana' or `halfwidth' (half-width katakana).
+Return the text, or nil when COMPOSER has no such notion (the key then goes
+on to Emacs)."
+  nil)
+
 (cl-defgeneric ffime-compose-attach-learning (_composer _method)
   "Let COMPOSER learn picks, stored under the METHOD id.
 The default does nothing: only composers that offer candidates learn."

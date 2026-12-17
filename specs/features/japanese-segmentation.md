@@ -41,9 +41,9 @@ User decisions of 2026-12-16: segment only, no conjugation yet (conjugation foll
 ## Out of Scope
 
 - Conjugation and inflected forms (the roadmap item `japanese-morphology` stays; slice 2 is `specs/features/japanese-conjugation.md`).
-- Sentence editing (moving word boundaries, choosing another word per slot).
-- Several chains: only the best one is offered.
-- Partial cover: a reading that cannot be covered completely gets no segmentation candidate.
+- Sentence editing: choosing another word per slot is built as extra candidates in `specs/features/japanese-sentence-candidates.md`; a real editing UI (moving a boundary with keys, committing the first words of a sentence and continuing) is NOT built.
+- Several chains: built in `specs/features/japanese-sentence-candidates.md` (several cuts are offered as extra candidates, not only the best one).
+- Partial cover: built in `specs/features/japanese-sentence-candidates.md` (a reading with unknown words keeps them as literal kana in the best partial chain).
 - Connection tables and costs beyond the frequency column.
 
 ## Implementation Notes

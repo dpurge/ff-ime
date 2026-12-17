@@ -3,10 +3,15 @@
 #   phrase, transcription (Hepburn with macrons), frequency, annotation
 #   metadata: key=value;key=value.  pos=verb-ichidan, verb-godan-u/ku/gu/su/tsu/nu/bu/mu/ru,
 #   verb-godan-iku, verb-suru or verb-kuru on a verb adds its polite, negative, past, te, potential, passive, causative,
-#   volitional, conditional (ba), tara and imperative forms;
-#   pos=adj-i on an i-adjective adds negative, past, te and adverb forms;
+#   volitional, conditional (ba), tara, imperative, polite past/negative/negative past/volitional,
+#   negative past, negative te, causative-passive and desire forms;
+#   pos=adj-i on an i-adjective adds negative, past, te, adverb, conditional (ba), tara and
+#   negative past forms;  pos=adj-na marks a na-adjective (a plain word, followed by な, で or だ);
 #   pos=adj-ii is only for the kana row いい (forms from よ); write 良い with pos=adj-i.
-# Add lines freely; switch the input method off and on to reload.
+# Add lines freely; switch the input method off and on to reload.  This file is
+# yours and wins: a row here with the same reading and phrase as a row of the
+# generated jpn-jpan-jmdict.tsv (common words of JMdict, task dictionary-jmdict)
+# replaces it, e.g. to change its frequency.
 にほん	日本	Nihon	900	Japan
 にほんご	日本語	nihongo	900	Japanese language
 にほんじん	日本人	nihonjin	700	Japanese person
@@ -54,3 +59,19 @@
 たかい	高い	takai	800	high, expensive	pos=adj-i
 いい	いい	ii	900	good	pos=adj-ii
 よい	良い	yoi	600	good	pos=adj-i
+だ	だ	da	1000	plain copula	pos=auxiliary
+な	な	na	1000	na-adjective attributive particle	pos=particle
+でした	でした	deshita	1000	polite copula, past	pos=auxiliary
+でしょう	でしょう	deshō	1000	polite copula, probable	pos=auxiliary
+へ	へ	e	1000	direction particle	pos=particle
+から	から	kara	1000	from, because	pos=particle
+まで	まで	made	1000	until	pos=particle
+より	より	yori	1000	than	pos=particle
+ね	ね	ne	1000	sentence-final particle	pos=particle
+よ	よ	yo	1000	sentence-final particle	pos=particle
+いる	いる	iru	900	to be (animate), progressive helper	pos=verb-ichidan
+ある	ある	aru	900	to be (inanimate), to have	pos=verb-godan-ru
+きれい	きれい	kirei	700	pretty, clean (na-adjective)	pos=adj-na
+しずか	静か	shizuka	700	quiet (na-adjective)	pos=adj-na
+げんき	元気	genki	800	healthy, energetic (na-adjective)	pos=adj-na
+ゆうめい	有名	yūmei	700	famous (na-adjective)	pos=adj-na

@@ -94,7 +94,7 @@
     (should (equal (ffime-compose-preedit composer) "")))
   (let ((composer (ffime-punct-test--wubi)))
     (ffime-punct-test--type composer "[")
-    (should (equal (ffime-compose-key composer ?=) nil))      ; one page: stays
+    (should-not (ffime-compose-page composer 'next))          ; one page: no paging
     (should (equal (ffime-compose-preedit composer) "["))))
 
 (ert-deftest ffime-punct-methods-use-the-real-table ()

@@ -45,7 +45,7 @@ The generic conversion composer (`engines/ffime-engine-conversion.el`) gained tw
 
 - Sentence segmentation: built in `specs/features/japanese-segmentation.md`. Conjugation is built in `specs/features/japanese-conjugation.md`; the rest of the roadmap item `japanese-morphology` is not built.
 - Viterbi search and connection costs.
-- Katakana and half-width input modes.
+- Katakana and half-width input modes (built in `specs/features/japanese-kana-modes.md`).
 - User learning of candidate order: built later, see `specs/features/user-learning.md`.
 - Okurigana handling beyond what the dictionary entries contain.
 

@@ -67,21 +67,21 @@
 (ert-deftest ffime-learning-method-learns-and-remembers ()
   (ffime-learning-test--with-clean-state
    ;; ni -> 你 泥 尼 ...; pick 泥 (2) twice, then SPC gives 泥
-   (should (equal (car (ffime-pinyin-test--run-method "cmn-hans" ?n "i2")) (list ?泥)))
-   (should (equal (car (ffime-pinyin-test--run-method "cmn-hans" ?n "i ")) (list ?泥)))
+   (should (equal (car (ffime-pinyin-test--run-method "cmn-fixture" ?n "i2")) (list ?泥)))
+   (should (equal (car (ffime-pinyin-test--run-method "cmn-fixture" ?n "i ")) (list ?泥)))
    ;; the picks are written when the method is switched off
    (ffime-learning-save-all)
-   (should (file-exists-p (expand-file-name "cmn-hans-learned.tsv"
+   (should (file-exists-p (expand-file-name "cmn-fixture-learned.tsv"
                                             ffime-learning-directory)))
    ;; a fresh session reads them
    (clrhash ffime-learning--by-method)
-   (should (equal (car (ffime-pinyin-test--run-method "cmn-hans" ?n "i ")) (list ?泥)))))
+   (should (equal (car (ffime-pinyin-test--run-method "cmn-fixture" ?n "i ")) (list ?泥)))))
 
 (ert-deftest ffime-learning-disabled-method-keeps-the-dictionary-order ()
   (ffime-learning-test--with-clean-state
-   (let ((ffime-learning-disabled-methods '("cmn-hans")))
-     (ffime-pinyin-test--run-method "cmn-hans" ?n "i2")
-     (should (equal (car (ffime-pinyin-test--run-method "cmn-hans" ?n "i "))
+   (let ((ffime-learning-disabled-methods '("cmn-fixture")))
+     (ffime-pinyin-test--run-method "cmn-fixture" ?n "i2")
+     (should (equal (car (ffime-pinyin-test--run-method "cmn-fixture" ?n "i "))
                     (list ?你))))))
 
 (ert-deftest ffime-learning-top-up-records-the-code-before-the-new-key ()
