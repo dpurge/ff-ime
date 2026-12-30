@@ -32,6 +32,7 @@
     ("epo-latn" "epo<" "Esperanto input method.")
     ("est-latn" "est<" "Estonian input method.")
     ("fas-arab" "fas<" "Persian input method.")
+    ("fas-latn" "fas<" "Persian transcription input method.")
     ("fin-latn" "fin<" "Finnish input method.")
     ("fra-latn" "fra<" "French input method.")
     ("grc-grek" "grc<" "Latin transcription for polytonic Greek.")
